@@ -62,8 +62,8 @@ export const initialize = async (
     config = { ...configFile, ...inlineOptions };
   } catch (e) {}
 
-  if (!config.localesPath) {
-    throw new Error("Locales path is required");
+  if (!config.localesPath && !config.locales) {
+    throw new Error("Locales path or locales is required");
   }
 
   if (!config.localesExtensions && !config.localeNameResolver) {

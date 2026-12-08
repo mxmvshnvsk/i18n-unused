@@ -34,7 +34,8 @@ For ES-Modules (esm) use `i18n-unused.config.cjs`. You can also use the `.json` 
 
 | Option name | <div style="width: 280px">Description</div> | Required | Type | <div style="min-width: 100px">Default value</div> |
 | --- | --- | --- | --- | --- |
-| localesPath           | path to search for locales | yes | string | -
+| localesPath           | path to search for locales | yes (unless `locales` is set) | string | -
+| locales               | in-memory locale resources keyed by namespace (alternative to `localesPath`, read-only actions only) | no | Record\<string, RecursiveStruct\> | -
 | localesExtensions     | allowed file extensions for locales | no | string[] | if not set `localeNameResolver`: ['json']
 | localeNameResolver    | file name resolver for locales | no | RegExp, (name: string) => boolean | -
 | customChecker         | function to check if a key is used, if so the key should be removed from translationsKeys | no | fn, (matchedKeys: Set\<string\>, translationsKeys: string[] => void) | A defined validations will be applied |

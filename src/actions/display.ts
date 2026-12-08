@@ -12,10 +12,12 @@ export const displayUnusedTranslations = async (
 ): Promise<UnusedTranslations> => {
   const config = await initialize(options);
 
-  const localesFilesPaths = await generateFilesPaths(config.localesPath, {
-    srcExtensions: config.localesExtensions,
-    fileNameResolver: config.localeNameResolver,
-  });
+  const localesSource = config.locales
+    ? config.locales
+    : await generateFilesPaths(config.localesPath, {
+        srcExtensions: config.localesExtensions,
+        fileNameResolver: config.localeNameResolver,
+      });
 
   const srcFilesPaths = await generateFilesPaths(
     `${process.cwd()}/${config.srcPath}`,
@@ -27,7 +29,7 @@ export const displayUnusedTranslations = async (
   );
 
   const unusedTranslations = await collectUnusedTranslations(
-    localesFilesPaths,
+    localesSource,
     srcFilesPaths,
     {
       context: config.context,
@@ -78,10 +80,12 @@ export const displayMissedTranslations = async (
 ): Promise<MissedTranslations> => {
   const config = await initialize(options);
 
-  const localesFilesPaths = await generateFilesPaths(config.localesPath, {
-    srcExtensions: config.localesExtensions,
-    fileNameResolver: config.localeNameResolver,
-  });
+  const localesSource = config.locales
+    ? config.locales
+    : await generateFilesPaths(config.localesPath, {
+        srcExtensions: config.localesExtensions,
+        fileNameResolver: config.localeNameResolver,
+      });
 
   const srcFilesPaths = await generateFilesPaths(
     `${process.cwd()}/${config.srcPath}`,
@@ -93,7 +97,7 @@ export const displayMissedTranslations = async (
   );
 
   const missedTranslations = await collectMissedTranslations(
-    localesFilesPaths,
+    localesSource,
     srcFilesPaths,
     {
       context: config.context,

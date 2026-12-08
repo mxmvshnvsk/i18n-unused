@@ -10,6 +10,7 @@ import {
   CustomFileLoader,
   MissedTranslationParser,
   CustomChecker,
+  RecursiveStruct,
 } from "../types";
 
 import { resolveFile } from "../helpers/files";
@@ -51,6 +52,44 @@ const removeComments = (fileTxt: string): string => {
     .join("\n");
 };
 
+interface LocaleEntry {
+  localePath: string;
+  namespace?: string;
+  locale: RecursiveStruct;
+}
+
+const resolveLocaleEntries = async (
+  localesSource: string[] | Record<string, RecursiveStruct>,
+  localeFileParser?: ModuleResolver,
+  localeFileLoader?: CustomFileLoader,
+  extraLocales?: Record<string, RecursiveStruct>,
+): Promise<LocaleEntry[]> => {
+  const entries: LocaleEntry[] = [];
+
+  if (Array.isArray(localesSource)) {
+    for (const localePath of localesSource) {
+      const locale = await resolveFile(
+        localePath,
+        localeFileParser,
+        localeFileLoader,
+      );
+      entries.push({ localePath, locale });
+    }
+  } else {
+    for (const [namespace, locale] of Object.entries(localesSource)) {
+      entries.push({ localePath: namespace, namespace, locale });
+    }
+  }
+
+  if (extraLocales) {
+    for (const [namespace, locale] of Object.entries(extraLocales)) {
+      entries.push({ localePath: namespace, namespace, locale });
+    }
+  }
+
+  return entries;
+};
+
 interface unusedOptions {
   context: boolean;
   contextSeparator: string;
@@ -58,18 +97,20 @@ interface unusedOptions {
   ignoreComments: boolean;
   localeFileParser?: ModuleResolver;
   localeFileLoader?: CustomFileLoader;
+  locales?: Record<string, RecursiveStruct>;
   customChecker?: CustomChecker;
   excludeTranslationKey?: string | string[];
   translationKeyMatcher?: TranslationKeyMatcher;
 }
 
 export const collectUnusedTranslations = async (
-  localesPaths: string[],
+  localesPaths: string[] | Record<string, RecursiveStruct>,
   srcFilesPaths: string[],
   {
     ignoreComments,
     localeFileParser,
     localeFileLoader,
+    locales,
     customChecker,
     excludeTranslationKey,
     contextMatcher,
@@ -79,13 +120,14 @@ export const collectUnusedTranslations = async (
   }: unusedOptions,
 ): Promise<UnusedTranslations> => {
   const translations: UnusedTranslation = [];
+  const localeEntries = await resolveLocaleEntries(
+    localesPaths,
+    localeFileParser,
+    localeFileLoader,
+    locales,
+  );
 
-  for (const localePath of localesPaths) {
-    const locale = await resolveFile(
-      localePath,
-      localeFileParser,
-      localeFileLoader,
-    );
+  for (const { localePath, namespace, locale } of localeEntries) {
     const translationsKeys = generateTranslationsFlatKeys(locale, {
       excludeKey: excludeTranslationKey,
       contextMatcher,
@@ -121,6 +163,7 @@ export const collectUnusedTranslations = async (
 
     translations.push({
       localePath: localePath,
+      ...(namespace !== undefined ? { namespace } : {}),
       keys: translationsKeys,
       count: translationsKeys.length,
     });
@@ -139,19 +182,21 @@ interface missedOptions {
   ignoreComments: boolean;
   localeFileParser?: ModuleResolver;
   localeFileLoader?: CustomFileLoader;
+  locales?: Record<string, RecursiveStruct>;
   excludeTranslationKey?: string | string[];
   translationKeyMatcher?: TranslationKeyMatcher;
   missedTranslationParser?: MissedTranslationParser;
 }
 
 export const collectMissedTranslations = async (
-  localesPaths: string[],
+  localesPaths: string[] | Record<string, RecursiveStruct>,
   srcFilesPaths: string[],
   {
     context,
     ignoreComments,
     localeFileParser,
     localeFileLoader,
+    locales,
     contextSeparator,
     excludeTranslationKey,
     translationKeyMatcher,
@@ -160,16 +205,16 @@ export const collectMissedTranslations = async (
   }: missedOptions,
 ): Promise<MissedTranslations> => {
   const translations: MissedTranslation = [];
+  const localeEntries = await resolveLocaleEntries(
+    localesPaths,
+    localeFileParser,
+    localeFileLoader,
+    locales,
+  );
 
   const flatKeys = [
     ...new Set(
-      await localesPaths.reduce(async (asyncAcc, localePath) => {
-        const acc = await asyncAcc;
-        const locale = await resolveFile(
-          localePath,
-          localeFileParser,
-          localeFileLoader,
-        );
+      localeEntries.reduce<string[]>((acc, { locale }) => {
         const translationsKeys = generateTranslationsFlatKeys(locale, {
           excludeKey: excludeTranslationKey,
           contextMatcher,
@@ -178,7 +223,7 @@ export const collectMissedTranslations = async (
         });
 
         return [...acc, ...translationsKeys];
-      }, Promise.resolve([])),
+      }, []),
     ),
   ];
 

@@ -6,6 +6,7 @@ export type ApplyFlat = (source: RecursiveStruct, key: string) => void;
 
 export type UnusedTranslation = {
   localePath: string;
+  namespace?: string;
   keys: string[];
   count: number;
 }[];
@@ -61,6 +62,11 @@ export interface RunOptions {
    * Path to the locales folder
    */
   localesPath?: string;
+  /**
+   * In-memory locale resources keyed by namespace, as an alternative to
+   * `localesPath`.
+   */
+  locales?: Record<string, RecursiveStruct>;
   /**
    * Allowed file extensions for locales
    * @default ['json'] if `localeNameResolver` is not set
