@@ -5,16 +5,14 @@ import {
   UnusedTranslations,
   MissedTranslation,
   MissedTranslations,
-  ModuleResolver,
-  TranslationKeyMatcher,
-  CustomFileLoader,
-  MissedTranslationParser,
-  CustomChecker,
+  CollectUnusedOptions,
+  CollectMissedOptions,
 } from "../types";
 
 import { resolveFile } from "../helpers/files";
 import { generateTranslationsFlatKeys } from "../helpers/flatKeys";
 import { extractTranslationUsages } from "../helpers/extractKeys";
+import { defaultValues } from "./defaults";
 
 const replaceQuotes = (v: string): string => v.replace(/['"`]/gi, "");
 
@@ -51,32 +49,20 @@ const removeComments = (fileTxt: string): string => {
     .join("\n");
 };
 
-interface unusedOptions {
-  context: boolean;
-  contextSeparator: string;
-  contextMatcher: RegExp;
-  ignoreComments: boolean;
-  localeFileParser?: ModuleResolver;
-  localeFileLoader?: CustomFileLoader;
-  customChecker?: CustomChecker;
-  excludeTranslationKey?: string | string[];
-  translationKeyMatcher?: TranslationKeyMatcher;
-}
-
 export const collectUnusedTranslations = async (
   localesPaths: string[],
   srcFilesPaths: string[],
   {
-    ignoreComments,
-    localeFileParser,
+    ignoreComments = defaultValues.ignoreComments,
+    localeFileParser = defaultValues.localeFileParser,
     localeFileLoader,
     customChecker,
     excludeTranslationKey,
-    contextMatcher,
-    contextSeparator,
-    context,
-    translationKeyMatcher,
-  }: unusedOptions,
+    contextMatcher = defaultValues.translationContextMatcher,
+    contextSeparator = defaultValues.translationContextSeparator,
+    context = defaultValues.context,
+    translationKeyMatcher = defaultValues.translationKeyMatcher,
+  }: CollectUnusedOptions = {},
 ): Promise<UnusedTranslations> => {
   const translations: UnusedTranslation = [];
 
@@ -132,32 +118,20 @@ export const collectUnusedTranslations = async (
   };
 };
 
-interface missedOptions {
-  context: boolean;
-  contextSeparator: string;
-  contextMatcher: RegExp;
-  ignoreComments: boolean;
-  localeFileParser?: ModuleResolver;
-  localeFileLoader?: CustomFileLoader;
-  excludeTranslationKey?: string | string[];
-  translationKeyMatcher?: TranslationKeyMatcher;
-  missedTranslationParser?: MissedTranslationParser;
-}
-
 export const collectMissedTranslations = async (
   localesPaths: string[],
   srcFilesPaths: string[],
   {
-    context,
-    ignoreComments,
-    localeFileParser,
+    context = defaultValues.context,
+    ignoreComments = defaultValues.ignoreComments,
+    localeFileParser = defaultValues.localeFileParser,
     localeFileLoader,
-    contextSeparator,
+    contextSeparator = defaultValues.translationContextSeparator,
     excludeTranslationKey,
-    translationKeyMatcher,
-    missedTranslationParser,
-    contextMatcher,
-  }: missedOptions,
+    translationKeyMatcher = defaultValues.translationKeyMatcher,
+    missedTranslationParser = defaultValues.missedTranslationParser,
+    contextMatcher = defaultValues.translationContextMatcher,
+  }: CollectMissedOptions = {},
 ): Promise<MissedTranslations> => {
   const translations: MissedTranslation = [];
 
