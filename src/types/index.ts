@@ -86,10 +86,10 @@ export interface RunOptions {
    */
   localeFileLoader?: CustomFileLoader;
   /**
-   * Path to search for translations
+   * Path or list of paths to search for translations
    * @default process.cwd()
    */
-  srcPath?: string;
+  srcPath?: string | string[];
   /**
    * Allowed file extensions for translations
    * @default ['js', 'jsx', 'ts', 'tsx', 'vue']

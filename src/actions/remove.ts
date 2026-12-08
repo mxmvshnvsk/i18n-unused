@@ -4,7 +4,7 @@ import { RunOptions, UnusedTranslations } from "../types";
 
 import { initialize } from "../core/initialize";
 import { collectUnusedTranslations } from "../core/translations";
-import { generateFilesPaths } from "../helpers/files";
+import { generateFilesPaths, resolveSrcFilesPaths } from "../helpers/files";
 import { applyToFlatKey } from "../core/action";
 import { checkUncommittedChanges } from "../helpers/git";
 import { importMetaUrl } from "../helpers/meta";
@@ -22,14 +22,10 @@ export const removeUnusedTranslations = async (
     fileNameResolver: config.localeNameResolver,
   });
 
-  const srcFilesPaths = await generateFilesPaths(
-    `${process.cwd()}/${config.srcPath}`,
-    {
-      srcExtensions: config.srcExtensions,
-      ignorePaths: config.ignorePaths,
-      basePath: config.srcPath,
-    },
-  );
+  const srcFilesPaths = await resolveSrcFilesPaths(config.srcPath, {
+    srcExtensions: config.srcExtensions,
+    ignorePaths: config.ignorePaths,
+  });
 
   const unusedTranslations = await collectUnusedTranslations(
     localesFilesPaths,

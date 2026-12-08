@@ -5,7 +5,11 @@ import {
   collectUnusedTranslations,
   collectMissedTranslations,
 } from "../core/translations";
-import { generateFilesPaths, getFileSizeKb } from "../helpers/files";
+import {
+  generateFilesPaths,
+  getFileSizeKb,
+  resolveSrcFilesPaths,
+} from "../helpers/files";
 
 export const displayUnusedTranslations = async (
   options: RunOptions,
@@ -17,14 +21,10 @@ export const displayUnusedTranslations = async (
     fileNameResolver: config.localeNameResolver,
   });
 
-  const srcFilesPaths = await generateFilesPaths(
-    `${process.cwd()}/${config.srcPath}`,
-    {
-      srcExtensions: config.srcExtensions,
-      ignorePaths: config.ignorePaths,
-      basePath: config.srcPath,
-    },
-  );
+  const srcFilesPaths = await resolveSrcFilesPaths(config.srcPath, {
+    srcExtensions: config.srcExtensions,
+    ignorePaths: config.ignorePaths,
+  });
 
   const unusedTranslations = await collectUnusedTranslations(
     localesFilesPaths,
@@ -83,14 +83,10 @@ export const displayMissedTranslations = async (
     fileNameResolver: config.localeNameResolver,
   });
 
-  const srcFilesPaths = await generateFilesPaths(
-    `${process.cwd()}/${config.srcPath}`,
-    {
-      srcExtensions: config.srcExtensions,
-      ignorePaths: config.ignorePaths,
-      basePath: config.srcPath,
-    },
-  );
+  const srcFilesPaths = await resolveSrcFilesPaths(config.srcPath, {
+    srcExtensions: config.srcExtensions,
+    ignorePaths: config.ignorePaths,
+  });
 
   const missedTranslations = await collectMissedTranslations(
     localesFilesPaths,
