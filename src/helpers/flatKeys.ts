@@ -75,3 +75,30 @@ const getKeyWithoutContext = (
   // Otherwise, join all parts
   return splitted.join(contextSeparator);
 };
+
+/**
+ * Check whether a flattened translation key should be ignored according to
+ * `ignoreKeys` (exact strings, optional `namespace:key` strings, or RegExps).
+ */
+export const isKeyIgnored = (
+  key: string,
+  ignoreKeys: (string | RegExp)[],
+  namespace?: string,
+): boolean =>
+  ignoreKeys.some((entry) => {
+    if (typeof entry === "string") {
+      if (entry === key) {
+        return true;
+      }
+      if (namespace && entry.includes(":")) {
+        return `${namespace}:${key}` === entry;
+      }
+      return false;
+    }
+
+    if (entry.global || entry.sticky) {
+      entry.lastIndex = 0;
+    }
+
+    return entry.test(key);
+  });

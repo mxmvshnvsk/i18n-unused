@@ -110,6 +110,12 @@ export interface RunOptions {
    */
   excludeKey?: string | string[];
   /**
+   * Keys to ignore in the unused translations check.
+   * Strings match exact flattened keys (or `namespace:key` scoped to a locale
+   * namespace); RegExps are tested against the flattened key.
+   */
+  ignoreKeys?: (string | RegExp)[];
+  /**
    * Ignore code comments in src files.
    * @default false
    */
