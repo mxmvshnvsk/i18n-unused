@@ -1,6 +1,8 @@
 import {
   buildKeyCandidates,
   isDynamicKeyUsage,
+  compileTemplateKeyMatcher,
+  buildWildcardMatchers,
 } from "../../src/helpers/keyCandidates";
 
 describe("keyCandidates helper", () => {
@@ -93,6 +95,77 @@ describe("keyCandidates helper", () => {
 
     it("returns false for static keys", () => {
       expect(isDynamicKeyUsage("submit", "login", ["auth"])).toBe(false);
+    });
+  });
+
+  describe("compileTemplateKeyMatcher", () => {
+    it("matches a single key segment for ${...} placeholders", () => {
+      const re = compileTemplateKeyMatcher("fields.steps.${type}.name");
+      expect(re).not.toBeNull();
+      expect(re?.test("fields.steps.foo.name")).toBe(true);
+      expect(re?.test("fields.steps.bar_baz.name")).toBe(true);
+      expect(re?.test("fields.steps.foo.bar.name")).toBe(false);
+      expect(re?.test("fields.steps..name")).toBe(false);
+      expect(re?.test("prefix.fields.steps.foo.name")).toBe(false);
+      expect(re?.test("fields.steps.foo.name.extra")).toBe(false);
+    });
+
+    it("supports multiple placeholders", () => {
+      const re = compileTemplateKeyMatcher("a.${x}.${y}.b");
+      expect(re?.test("a.one.two.b")).toBe(true);
+      expect(re?.test("a.one.b")).toBe(false);
+      expect(re?.test("a.one.two.three.b")).toBe(false);
+    });
+
+    it("ignores candidates that start with ${", () => {
+      expect(compileTemplateKeyMatcher("${x}")).toBeNull();
+      expect(compileTemplateKeyMatcher("${x}.name")).toBeNull();
+    });
+
+    it("returns null for static candidates without placeholders", () => {
+      expect(compileTemplateKeyMatcher("fields.steps.foo.name")).toBeNull();
+    });
+
+    it("escapes regex metacharacters in literal parts", () => {
+      const re = compileTemplateKeyMatcher("price($).${tier}.value+tax[0]");
+      expect(re?.test("price($).gold.value+tax[0]")).toBe(true);
+      expect(re?.test("priceX$X.gold.value+tax[0]")).toBe(false);
+      expect(re?.test("price($).gold.silver.value+tax[0]")).toBe(false);
+    });
+
+    it("respects custom translationSeparator", () => {
+      const re = compileTemplateKeyMatcher("fields/${type}/name", "/");
+      expect(re?.test("fields/foo/name")).toBe(true);
+      expect(re?.test("fields/foo/bar/name")).toBe(false);
+      expect(re?.test("fields/foo.bar/name")).toBe(true);
+    });
+
+    it("respects multi-character translationSeparator", () => {
+      const re = compileTemplateKeyMatcher("fields::${type}::name", "::");
+      expect(re?.test("fields::foo::name")).toBe(true);
+      expect(re?.test("fields::foo::bar::name")).toBe(false);
+    });
+
+    it("handles nested braces inside placeholders", () => {
+      const re = compileTemplateKeyMatcher("fields.${fn({ a: 1 })}.name");
+      expect(re?.test("fields.foo.name")).toBe(true);
+      expect(re?.test("fields.foo.bar.name")).toBe(false);
+    });
+
+    it("returns null for unclosed placeholders", () => {
+      expect(compileTemplateKeyMatcher("fields.${unclosed")).toBeNull();
+    });
+  });
+
+  describe("buildWildcardMatchers", () => {
+    it("compiles only valid dynamic candidates", () => {
+      const matchers = buildWildcardMatchers([
+        "static.key",
+        "${dynamicOnly}",
+        "fields.steps.${type}.name",
+      ]);
+      expect(matchers).toHaveLength(1);
+      expect(matchers[0].test("fields.steps.kyc.name")).toBe(true);
     });
   });
 });

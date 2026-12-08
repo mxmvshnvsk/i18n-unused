@@ -24,6 +24,7 @@ const defaultValues: RunOptions = {
     (m.default || m) as RecursiveStruct,
   missedTranslationParser: /\(([^)]+)\)/,
   localeJsonStringifyIndent: 2,
+  strictKeyMatching: false,
 };
 
 export const initialize = async (
