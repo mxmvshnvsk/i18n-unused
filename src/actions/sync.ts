@@ -38,6 +38,12 @@ export const syncTranslations = async (
 ): Promise<boolean> => {
   const config: RunOptions = await initialize(options);
 
+  if (!config.localesPath) {
+    throw new Error(
+      "localesPath is required for syncTranslations; in-memory locales cannot be written to disk",
+    );
+  }
+
   const [sourcePath] = await generateFilesPaths(config.localesPath, {
     fileNameResolver: (n) => n === source,
   });

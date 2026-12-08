@@ -17,6 +17,12 @@ export const markUnusedTranslations = async (
 ): Promise<UnusedTranslations> => {
   const config = await initialize(options);
 
+  if (!config.localesPath) {
+    throw new Error(
+      "localesPath is required for markUnusedTranslations; in-memory locales cannot be written to disk",
+    );
+  }
+
   const localesFilesPaths = await generateFilesPaths(config.localesPath, {
     srcExtensions: ["json"], // @TODO implement other types when add other types writes
     fileNameResolver: config.localeNameResolver,
