@@ -1,10 +1,11 @@
 import { createRequire } from "module";
+import path from "path";
 
 import { RunOptions, UnusedTranslations } from "../types";
 
 import { initialize } from "../core/initialize";
 import { collectUnusedTranslations } from "../core/translations";
-import { generateFilesPaths, resolveSrcFilesPaths } from "../helpers/files";
+import { generateFilesPaths } from "../helpers/files";
 import { applyToFlatKey } from "../core/action";
 import { checkUncommittedChanges } from "../helpers/git";
 import { importMetaUrl } from "../helpers/meta";
@@ -22,7 +23,11 @@ export const markUnusedTranslations = async (
     fileNameResolver: config.localeNameResolver,
   });
 
-  const srcFilesPaths = await resolveSrcFilesPaths(config.srcPath, {
+  const srcRoots = (
+    Array.isArray(config.srcPath) ? config.srcPath : [config.srcPath]
+  ).map((root) => path.resolve(process.cwd(), root));
+
+  const srcFilesPaths = await generateFilesPaths(srcRoots, {
     srcExtensions: config.srcExtensions,
     ignorePaths: config.ignorePaths,
   });
