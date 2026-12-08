@@ -3,9 +3,9 @@ import { RecursiveStruct } from "../types";
 interface Options {
   parent?: string;
   keys?: string[];
-  context: boolean;
-  contextSeparator: string;
-  contextMatcher: RegExp;
+  context?: boolean;
+  contextSeparator?: string;
+  contextMatcher?: RegExp;
   excludeKey?: string | string[];
 }
 
@@ -15,10 +15,10 @@ export const generateTranslationsFlatKeys = (
     parent,
     keys = [],
     excludeKey,
-    context,
-    contextSeparator,
+    context = true,
+    contextSeparator = "_",
     contextMatcher,
-  }: Options,
+  }: Options = {},
 ): string[] => {
   Object.keys(source).forEach((key) => {
     const flatKey = parent ? `${parent}.${key}` : key;
@@ -34,7 +34,7 @@ export const generateTranslationsFlatKeys = (
       });
     } else {
       keys.push(
-        context
+        context && contextMatcher
           ? getKeyWithoutContext(flatKey, contextSeparator, contextMatcher)
           : flatKey,
       );

@@ -21,6 +21,8 @@ export {
 
 export {
   RunOptions,
+  CollectUnusedOptions,
+  CollectMissedOptions,
   UnusedTranslation,
   UnusedTranslations,
   MissedTranslation,

@@ -158,7 +158,7 @@ export interface RunOptions {
    * string to indent with. (i.e. `2`, `4`, `\t`)
    * @default 2
    */
-  localeJsonStringifyIndent: string | number;
+  localeJsonStringifyIndent?: string | number;
 
   /**
    * Throw error when found unused translations
@@ -171,4 +171,90 @@ export interface RunOptions {
    * @default false
    */
   failOnMissed?: boolean;
+}
+
+export interface CollectUnusedOptions {
+  /**
+   * Use i18n context (e.g. plurals)
+   * @default true
+   */
+  context?: boolean;
+  /**
+   * Separator for i18n context (only used when `context` is true)
+   * @default '_'
+   */
+  contextSeparator?: string;
+  /**
+   * Matcher for i18n context suffixes (only used when `context` is true)
+   */
+  contextMatcher?: RegExp;
+  /**
+   * Ignore code comments in src files
+   * @default false
+   */
+  ignoreComments?: boolean;
+  /**
+   * Resolve locale imports
+   * @default (m) => m.default || m
+   */
+  localeFileParser?: ModuleResolver;
+  /**
+   * Load the locale file manually
+   */
+  localeFileLoader?: CustomFileLoader;
+  /**
+   * Function to check if a key is used
+   */
+  customChecker?: CustomChecker;
+  /**
+   * Exclude keys containing the given substring(s)
+   */
+  excludeTranslationKey?: string | string[];
+  /**
+   * Matcher to search for translation keys in files
+   */
+  translationKeyMatcher?: TranslationKeyMatcher;
+}
+
+export interface CollectMissedOptions {
+  /**
+   * Use i18n context (e.g. plurals)
+   * @default true
+   */
+  context?: boolean;
+  /**
+   * Separator for i18n context (only used when `context` is true)
+   * @default '_'
+   */
+  contextSeparator?: string;
+  /**
+   * Matcher for i18n context suffixes (only used when `context` is true)
+   */
+  contextMatcher?: RegExp;
+  /**
+   * Ignore code comments in src files
+   * @default false
+   */
+  ignoreComments?: boolean;
+  /**
+   * Resolve locale imports
+   * @default (m) => m.default || m
+   */
+  localeFileParser?: ModuleResolver;
+  /**
+   * Load the locale file manually
+   */
+  localeFileLoader?: CustomFileLoader;
+  /**
+   * Exclude keys containing the given substring(s)
+   */
+  excludeTranslationKey?: string | string[];
+  /**
+   * Matcher to search for translation keys in files
+   */
+  translationKeyMatcher?: TranslationKeyMatcher;
+  /**
+   * Parser for extracting keys from `translationKeyMatcher` matches
+   */
+  missedTranslationParser?: MissedTranslationParser;
 }

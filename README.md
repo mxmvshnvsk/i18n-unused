@@ -98,7 +98,7 @@ i18n-unused display-missed
 
 ### collectUnusedTranslations
 
-If you use tool in code, you can run async function `collectUnusedTranslations`:
+If you use tool in code, you can run async function `collectUnusedTranslations`. The options object and all its fields are optional and default to the same values as the config file (`context: true`, `ignoreComments: false`, etc.). When `context: false`, `contextSeparator` and `contextMatcher` are unnecessary:
 
 ```javascript
 import { collectUnusedTranslations } from 'i18n-unused';
@@ -108,8 +108,9 @@ const handleTranslations = async () => {
     localesPaths, // paths to locale files
     srcFilesPaths, // paths to src files
     {
+      context: false, // optional, defaults to true
       localeFileParser: (module) => module, // optional, resolver for module
-      excludeTranslationKey: ['.props.'], // optional, special string or sting[] to exclude flat translations
+      excludeTranslationKey: ['.props.'], // optional, special string or string[] to exclude flat translations
     },
   );
 };
