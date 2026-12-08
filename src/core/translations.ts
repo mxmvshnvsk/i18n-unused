@@ -15,6 +15,7 @@ import {
 import { resolveFile } from "../helpers/files";
 import { generateTranslationsFlatKeys } from "../helpers/flatKeys";
 import { extractTranslationUsages } from "../helpers/extractKeys";
+import { extractRegexMatches } from "../helpers/parseRegex";
 
 const replaceQuotes = (v: string): string => v.replace(/['"`]/gi, "");
 
@@ -61,6 +62,8 @@ interface unusedOptions {
   customChecker?: CustomChecker;
   excludeTranslationKey?: string | string[];
   translationKeyMatcher?: TranslationKeyMatcher;
+  translationKeyPrefixMatcher?: RegExp;
+  translationSeparator?: string;
 }
 
 export const collectUnusedTranslations = async (
@@ -76,6 +79,8 @@ export const collectUnusedTranslations = async (
     contextSeparator,
     context,
     translationKeyMatcher,
+    translationKeyPrefixMatcher,
+    translationSeparator = ".",
   }: unusedOptions,
 ): Promise<UnusedTranslations> => {
   const translations: UnusedTranslation = [];
@@ -96,23 +101,41 @@ export const collectUnusedTranslations = async (
     srcFilesPaths.forEach((filePath: string) => {
       const file = readFileSync(filePath).toString();
       const content = ignoreComments ? removeComments(file) : file;
-      const { allKeys } = extractTranslationUsages(
-        content,
-        translationKeyMatcher,
-      );
+      const { allKeys } = extractTranslationUsages(content);
       const matchKeys = translationKeyMatcher
-        ? content.match(translationKeyMatcher) || []
+        ? extractRegexMatches(content, translationKeyMatcher)
+        : [];
+      const matchedPrefixes = translationKeyPrefixMatcher
+        ? extractRegexMatches(content, translationKeyPrefixMatcher)
         : [];
 
       const matchKeysSet = new Set([...matchKeys, ...allKeys]);
 
+      const matchesPrefix = (key: string): boolean =>
+        matchedPrefixes.some(
+          (prefix) =>
+            key === prefix ||
+            key.startsWith(`${prefix}${translationSeparator}`),
+        );
+
       if (customChecker) {
         customChecker(matchKeysSet, translationsKeys);
+        if (matchedPrefixes.length > 0) {
+          [...translationsKeys].forEach((key) => {
+            if (matchesPrefix(key)) {
+              translationsKeys.splice(translationsKeys.indexOf(key), 1);
+            }
+          });
+        }
       } else {
         const matchKeysSetArrStr = [...matchKeysSet].toString();
 
         [...translationsKeys].forEach((key) => {
-          if (matchKeysSet.has(key) || matchKeysSetArrStr.includes(key)) {
+          if (
+            matchKeysSet.has(key) ||
+            matchKeysSetArrStr.includes(key) ||
+            matchesPrefix(key)
+          ) {
             translationsKeys.splice(translationsKeys.indexOf(key), 1);
           }
         });

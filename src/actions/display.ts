@@ -39,6 +39,8 @@ export const displayUnusedTranslations = async (
       customChecker: config.customChecker,
       excludeTranslationKey: config.excludeKey,
       translationKeyMatcher: config.translationKeyMatcher,
+      translationKeyPrefixMatcher: config.translationKeyPrefixMatcher,
+      translationSeparator: config.translationSeparator,
     },
   );
 

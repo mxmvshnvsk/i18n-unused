@@ -100,10 +100,18 @@ export interface RunOptions {
    */
   ignorePaths?: string[];
   /**
-   * Matcher to search for translation keys in files
+   * Matcher to search for translation keys in files.
+   * When the regex defines capture groups, the first non-empty capture is used
+   * as the key; otherwise the full match is used.
    * @default RegExp, match $_, $t, t, $tc, tc and i18nKey
    */
   translationKeyMatcher?: TranslationKeyMatcher;
+  /**
+   * Matcher whose first non-empty capture identifies a key prefix whose entire
+   * subtree (`key === prefix || key.startsWith(prefix + translationSeparator)`)
+   * should be treated as used.
+   */
+  translationKeyPrefixMatcher?: RegExp;
   /**
    * Doesn't process translations that include passed key(s), for example if you
    * set `excludeKey: '.props.'`, script will ignore `Button.props.value`.
