@@ -5,9 +5,11 @@ import { buildKeyCandidates, isDynamicKeyUsage } from "./keyCandidates";
 import {
   parseAst,
   extractNodeString,
+  extractKeyStrings,
   parseNamespacesFromNode,
   parseKeyPrefixFromNode,
   extractJsxAttr,
+  extractJsxAttrStrings,
   extractJsxNsAttr,
 } from "./codeParser";
 
@@ -354,21 +356,21 @@ export const collectScopeBindings = (
 };
 
 /**
- * Extract key usage from a <Trans> JSX element
+ * Extract all key usages from a <Trans> JSX element (including conditional/logical branches)
  */
-export const extractTransUsage = (
+export const extractTransUsages = (
   path: NodePath<t.JSXElement>,
   fileContent: string,
   scopeBindings: ScopeBinding[],
-): KeyUsage | undefined => {
+): KeyUsage[] => {
   const opening = path.node.openingElement;
   if (opening.name.type !== "JSXIdentifier" || opening.name.name !== "Trans") {
-    return undefined;
+    return [];
   }
 
-  const rawKey = extractJsxAttr(opening, "i18nKey");
-  if (!rawKey) {
-    return undefined;
+  const rawKeys = extractJsxAttrStrings(opening, "i18nKey").filter(Boolean);
+  if (rawKeys.length === 0) {
+    return [];
   }
 
   const prefixAttr = extractJsxAttr(opening, "keyPrefix");
@@ -379,15 +381,76 @@ export const extractTransUsage = (
   const keyPrefix = prefixAttr ?? activeBinding?.keyPrefix;
   const namespaces =
     nsAttr.length > 0 ? nsAttr : activeBinding?.namespaces ?? [];
-
-  const candidates = buildKeyCandidates(rawKey, keyPrefix, namespaces);
-  const isDynamic = isDynamicKeyUsage(rawKey, keyPrefix, namespaces);
   const raw = fileContent.slice(
     path.node.start ?? 0,
     path.node.end ?? fileContent.length,
   );
 
-  return { raw, rawKey, candidates, isDynamic };
+  return rawKeys.map((rawKey) => ({
+    raw,
+    rawKey,
+    candidates: buildKeyCandidates(rawKey, keyPrefix, namespaces),
+    isDynamic: isDynamicKeyUsage(rawKey, keyPrefix, namespaces),
+  }));
+};
+
+/**
+ * Extract key usage from a <Trans> JSX element
+ */
+export const extractTransUsage = (
+  path: NodePath<t.JSXElement>,
+  fileContent: string,
+  scopeBindings: ScopeBinding[],
+): KeyUsage | undefined =>
+  extractTransUsages(path, fileContent, scopeBindings)[0];
+
+/**
+ * Extract all key usages from a translation function call expression
+ * (including conditional and logical expression branches)
+ */
+export const extractCallUsages = (
+  path: NodePath<t.CallExpression | t.OptionalCallExpression>,
+  fileContent: string,
+  scopeBindings: ScopeBinding[],
+): KeyUsage[] => {
+  const node = path.node;
+  const callee = node.callee;
+  const calleeName = extractCalleeName(callee);
+
+  if (!calleeName) {
+    return [];
+  }
+
+  const callPos = node.start ?? 0;
+  const activeBinding = findActiveBinding(scopeBindings, callPos, calleeName);
+
+  if (!activeBinding && !STANDARD_TRANSLATION_FNS.test(calleeName)) {
+    return [];
+  }
+
+  const firstArg = node.arguments[0];
+  if (!firstArg) {
+    return [];
+  }
+
+  const rawKeys = extractKeyStrings(firstArg as t.Node);
+  if (rawKeys.length === 0) {
+    return [];
+  }
+
+  const keyPrefix = activeBinding?.keyPrefix;
+  const namespaces = activeBinding?.namespaces ?? [];
+  const raw = fileContent.slice(
+    node.start ?? 0,
+    node.end ?? fileContent.length,
+  );
+
+  return rawKeys.map((rawKey) => ({
+    raw,
+    rawKey,
+    candidates: buildKeyCandidates(rawKey, keyPrefix, namespaces),
+    isDynamic: isDynamicKeyUsage(rawKey, keyPrefix, namespaces),
+  }));
 };
 
 /**
@@ -397,43 +460,8 @@ export const extractCallUsage = (
   path: NodePath<t.CallExpression | t.OptionalCallExpression>,
   fileContent: string,
   scopeBindings: ScopeBinding[],
-): KeyUsage | undefined => {
-  const node = path.node;
-  const callee = node.callee;
-  const calleeName = extractCalleeName(callee);
-
-  if (!calleeName) {
-    return undefined;
-  }
-
-  const callPos = node.start ?? 0;
-  const activeBinding = findActiveBinding(scopeBindings, callPos, calleeName);
-
-  if (!activeBinding && !STANDARD_TRANSLATION_FNS.test(calleeName)) {
-    return undefined;
-  }
-
-  const firstArg = node.arguments[0];
-  if (!firstArg) {
-    return undefined;
-  }
-
-  const rawKey = extractNodeString(firstArg as t.Node);
-  if (rawKey === undefined) {
-    return undefined;
-  }
-
-  const keyPrefix = activeBinding?.keyPrefix;
-  const namespaces = activeBinding?.namespaces ?? [];
-  const candidates = buildKeyCandidates(rawKey, keyPrefix, namespaces);
-  const isDynamic = isDynamicKeyUsage(rawKey, keyPrefix, namespaces);
-  const raw = fileContent.slice(
-    node.start ?? 0,
-    node.end ?? fileContent.length,
-  );
-
-  return { raw, rawKey, candidates, isDynamic };
-};
+): KeyUsage | undefined =>
+  extractCallUsages(path, fileContent, scopeBindings)[0];
 
 /**
  * Collect all translation key usages from AST elements and call expressions
@@ -448,18 +476,12 @@ export const collectUsages = (
   const handleCall = (
     path: NodePath<t.CallExpression | t.OptionalCallExpression>,
   ): void => {
-    const usage = extractCallUsage(path, fileContent, scopeBindings);
-    if (usage) {
-      usages.push(usage);
-    }
+    usages.push(...extractCallUsages(path, fileContent, scopeBindings));
   };
 
   traverse(ast, {
     JSXElement(path) {
-      const usage = extractTransUsage(path, fileContent, scopeBindings);
-      if (usage) {
-        usages.push(usage);
-      }
+      usages.push(...extractTransUsages(path, fileContent, scopeBindings));
     },
     CallExpression: handleCall,
     OptionalCallExpression: handleCall,

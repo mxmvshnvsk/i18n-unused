@@ -99,6 +99,79 @@ export const extractNodeString = (
   return undefined;
 };
 
+const unwrapNode = (
+  node: t.Node | null | undefined,
+): t.Node | undefined => {
+  let current = node ?? undefined;
+  while (current) {
+    if (
+      current.type === "TSAsExpression" ||
+      current.type === "TSTypeAssertion" ||
+      current.type === "TSNonNullExpression" ||
+      current.type === "ParenthesizedExpression" ||
+      current.type === "JSXExpressionContainer"
+    ) {
+      current = current.expression as t.Node;
+      continue;
+    }
+    break;
+  }
+  return current;
+};
+
+const extractConditionalOrLogicalBranches = (
+  node: t.Node | null | undefined,
+): string[] => {
+  const unwrapped = unwrapNode(node);
+  if (!unwrapped) return [];
+
+  if (
+    unwrapped.type === "StringLiteral" ||
+    unwrapped.type === "TemplateLiteral"
+  ) {
+    const val = extractNodeString(unwrapped);
+    return val !== undefined ? [val] : [];
+  }
+
+  if (unwrapped.type === "ConditionalExpression") {
+    return [
+      ...extractConditionalOrLogicalBranches(unwrapped.consequent),
+      ...extractConditionalOrLogicalBranches(unwrapped.alternate),
+    ];
+  }
+
+  if (unwrapped.type === "LogicalExpression") {
+    return [
+      ...extractConditionalOrLogicalBranches(unwrapped.left),
+      ...extractConditionalOrLogicalBranches(unwrapped.right),
+    ];
+  }
+
+  return [];
+};
+
+/**
+ * Extract one or more translation key strings from an AST expression node.
+ * For `ConditionalExpression` (`cond ? 'a' : 'b'`) and `LogicalExpression`
+ * (`x || 'fallback'`), collects each string or template-literal branch.
+ */
+export const extractKeyStrings = (
+  node: t.Node | null | undefined,
+): string[] => {
+  const unwrapped = unwrapNode(node);
+  if (!unwrapped) return [];
+
+  if (
+    unwrapped.type === "ConditionalExpression" ||
+    unwrapped.type === "LogicalExpression"
+  ) {
+    return extractConditionalOrLogicalBranches(unwrapped);
+  }
+
+  const single = extractNodeString(unwrapped);
+  return single !== undefined ? [single] : [];
+};
+
 /**
  * Parse namespaces from an AST argument node (e.g. 'common', ['ns1', 'ns2'])
  */
@@ -186,8 +259,32 @@ export const extractJsxAttr = (
 };
 
 /**
- * Extract namespaces from JSX opening element (ns="..." or ns={['...']})
+ * Extract one or more string values from a JSX attribute, supporting
+ * conditional and logical expression branches (e.g. `i18nKey={cond ? 'a' : 'b'}`).
  */
+export const extractJsxAttrStrings = (
+  openingElement: t.JSXOpeningElement,
+  attrName: string,
+): string[] => {
+  for (const attr of openingElement.attributes) {
+    if (
+      attr.type === "JSXAttribute" &&
+      attr.name &&
+      attr.name.type === "JSXIdentifier" &&
+      attr.name.name === attrName
+    ) {
+      if (!attr.value) return [];
+      if (attr.value.type === "StringLiteral") {
+        return [attr.value.value];
+      }
+      if (attr.value.type === "JSXExpressionContainer") {
+        return extractKeyStrings(attr.value.expression);
+      }
+    }
+  }
+
+  return [];
+};
 export const extractJsxNsAttr = (
   openingElement: t.JSXOpeningElement,
 ): string[] => {
