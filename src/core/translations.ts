@@ -15,6 +15,7 @@ import {
 import { resolveFile } from "../helpers/files";
 import { generateTranslationsFlatKeys } from "../helpers/flatKeys";
 import { extractTranslationUsages } from "../helpers/extractKeys";
+import { removeComments } from "../helpers/removeComments";
 
 const replaceQuotes = (v: string): string => v.replace(/['"`]/gi, "");
 
@@ -22,34 +23,6 @@ const isStaticKey = (v: string): boolean => !v.includes("${") && /['"]/.test(v);
 
 const isDynamicKey = (v: string): boolean =>
   v.includes("${") || !/['"]/.test(v);
-
-const isInlineComment = (str: string): boolean => /^(\/\/)/.test(str);
-const isHTMLComment = (str: string): boolean => /^(<!--)/.test(str);
-const isStartOfMultilineComment = (str: string): boolean => /^(\/\*)/.test(str);
-const isEndOfMultilineComment = (str: string): boolean => /^(\*\/)/.test(str);
-
-const removeComments = (fileTxt: string): string => {
-  let skip = false;
-
-  return fileTxt
-    .split("\n")
-    .reduce((acc, str) => {
-      const _str = str.trim();
-
-      if (isStartOfMultilineComment(_str) || isEndOfMultilineComment(_str)) {
-        skip = isStartOfMultilineComment(_str);
-      }
-
-      if (skip || isInlineComment(_str) || isHTMLComment(_str)) {
-        return acc;
-      }
-
-      acc.push(str);
-
-      return acc;
-    }, [])
-    .join("\n");
-};
 
 interface unusedOptions {
   context: boolean;
@@ -96,10 +69,7 @@ export const collectUnusedTranslations = async (
     srcFilesPaths.forEach((filePath: string) => {
       const file = readFileSync(filePath).toString();
       const content = ignoreComments ? removeComments(file) : file;
-      const { allKeys } = extractTranslationUsages(
-        content,
-        translationKeyMatcher,
-      );
+      const { allKeys } = extractTranslationUsages(file);
       const matchKeys = translationKeyMatcher
         ? content.match(translationKeyMatcher) || []
         : [];
@@ -190,10 +160,7 @@ export const collectMissedTranslations = async (
       const file = readFileSync(filePath).toString();
       const content = ignoreComments ? removeComments(file) : file;
 
-      const { usages } = extractTranslationUsages(
-        content,
-        translationKeyMatcher,
-      );
+      const { usages } = extractTranslationUsages(file);
 
       const missedKeys: string[] = [];
 
