@@ -45,6 +45,7 @@ For ES-Modules (esm) use `i18n-unused.config.cjs`. You can also use the `.json` 
 | ignorePaths           | ignored paths, eg: `['src/ignored-folder']`, should start similarly `srcPath` | no | string[] | -
 | translationKeyMatcher | matcher to search for translation keys in files | no | RegExp | RegExp, match `$_`, `$t`, `t`, `$tc`, `tc` and `i18nKey`
 | excludeKey            | doesn't process translations that include passed key(s), for example if you set `excludeKey: '.props.'`, script will ignore `Button.props.value`. | no | string, string[] | -
+| ignoreKeys            | ignore unused keys matching exact flattened keys (optionally `namespace:key`) or `RegExp` patterns | no | (string \| RegExp)[] | -
 | ignoreComments        | Ignore code comments in src files. | no | boolean | false
 | marker                | special string to mark unused translations, it'll added via `mark-unused` | no | string | '[UNUSED]'
 | gitCheck              | show git state change tree | no | boolean | false

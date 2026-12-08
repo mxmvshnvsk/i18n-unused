@@ -1,4 +1,5 @@
 import { readFileSync } from "fs";
+import path from "path";
 
 import {
   UnusedTranslation,
@@ -13,7 +14,10 @@ import {
 } from "../types";
 
 import { resolveFile } from "../helpers/files";
-import { generateTranslationsFlatKeys } from "../helpers/flatKeys";
+import {
+  generateTranslationsFlatKeys,
+  isKeyIgnored,
+} from "../helpers/flatKeys";
 import { extractTranslationUsages } from "../helpers/extractKeys";
 
 const replaceQuotes = (v: string): string => v.replace(/['"`]/gi, "");
@@ -60,6 +64,7 @@ interface unusedOptions {
   localeFileLoader?: CustomFileLoader;
   customChecker?: CustomChecker;
   excludeTranslationKey?: string | string[];
+  ignoreKeys?: (string | RegExp)[];
   translationKeyMatcher?: TranslationKeyMatcher;
 }
 
@@ -72,6 +77,7 @@ export const collectUnusedTranslations = async (
     localeFileLoader,
     customChecker,
     excludeTranslationKey,
+    ignoreKeys,
     contextMatcher,
     contextSeparator,
     context,
@@ -86,12 +92,19 @@ export const collectUnusedTranslations = async (
       localeFileParser,
       localeFileLoader,
     );
-    const translationsKeys = generateTranslationsFlatKeys(locale, {
+    const rawTranslationsKeys = generateTranslationsFlatKeys(locale, {
       excludeKey: excludeTranslationKey,
       contextMatcher,
       contextSeparator,
       context,
     });
+    const namespace = path.basename(localePath, path.extname(localePath));
+    const translationsKeys =
+      ignoreKeys && ignoreKeys.length > 0
+        ? rawTranslationsKeys.filter(
+            (key) => !isKeyIgnored(key, ignoreKeys, namespace),
+          )
+        : rawTranslationsKeys;
 
     srcFilesPaths.forEach((filePath: string) => {
       const file = readFileSync(filePath).toString();

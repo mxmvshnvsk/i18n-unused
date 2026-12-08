@@ -38,6 +38,7 @@ export const displayUnusedTranslations = async (
       localeFileLoader: config.localeFileLoader,
       customChecker: config.customChecker,
       excludeTranslationKey: config.excludeKey,
+      ignoreKeys: config.ignoreKeys,
       translationKeyMatcher: config.translationKeyMatcher,
     },
   );
