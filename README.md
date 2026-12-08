@@ -43,7 +43,8 @@ For ES-Modules (esm) use `i18n-unused.config.cjs`. You can also use the `.json` 
 | srcPath               | path to search for translations | no | string | `''` (same as run folder)
 | srcExtensions         | allowed file extensions for translations | no | string[] | ['js', 'ts', 'jsx', 'tsx', 'vue']
 | ignorePaths           | ignored paths, eg: `['src/ignored-folder']`, should start similarly `srcPath` | no | string[] | -
-| translationKeyMatcher | matcher to search for translation keys in files | no | RegExp | RegExp, match `$_`, `$t`, `t`, `$tc`, `tc` and `i18nKey`
+| translationKeyMatcher | matcher to search for translation keys in files; uses the first non-empty capture group when groups are defined, or the full match otherwise | no | RegExp | RegExp, match `$_`, `$t`, `t`, `$tc`, `tc` and `i18nKey`
+| translationKeyPrefixMatcher | matcher whose first capture identifies a key prefix; every key matching `prefix` or starting with `prefix + translationSeparator` is treated as used | no | RegExp | -
 | excludeKey            | doesn't process translations that include passed key(s), for example if you set `excludeKey: '.props.'`, script will ignore `Button.props.value`. | no | string, string[] | -
 | ignoreComments        | Ignore code comments in src files. | no | boolean | false
 | marker                | special string to mark unused translations, it'll added via `mark-unused` | no | string | '[UNUSED]'

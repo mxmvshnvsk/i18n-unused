@@ -46,6 +46,7 @@ export const initialize = async (
           const potentialRegex = [
             "translationContextMatcher",
             "translationKeyMatcher",
+            "translationKeyPrefixMatcher",
             "missedTranslationParser",
             "localeNameResolver",
           ];
