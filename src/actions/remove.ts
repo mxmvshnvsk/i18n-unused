@@ -44,6 +44,8 @@ export const removeUnusedTranslations = async (
       customChecker: config.customChecker,
       excludeTranslationKey: config.excludeKey,
       translationKeyMatcher: config.translationKeyMatcher,
+      translationSeparator: config.translationSeparator,
+      strictKeyMatching: config.strictKeyMatching,
     },
   );
 

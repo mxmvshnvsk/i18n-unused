@@ -171,4 +171,12 @@ export interface RunOptions {
    * @default false
    */
   failOnMissed?: boolean;
+
+  /**
+   * Disable substring `includes` fallback when matching translation keys.
+   * When enabled, keys must match exactly (or via template-literal wildcards),
+   * preventing prefix keys from being hidden as used by longer keys.
+   * @default false
+   */
+  strictKeyMatching?: boolean;
 }

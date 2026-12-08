@@ -55,6 +55,7 @@ For ES-Modules (esm) use `i18n-unused.config.cjs`. You can also use the `.json` 
 | translationContextMatcher | matcher to search for context endings | no | RegExp | RegExp, match `zero`, `one`, `two`, `few`, `many`, `other`, `male`, `female`, `0`, `1`, `2`, `3`, `4`, `5`, `plural`, `11` and `100`
 | missedTranslationParser  | parser for ejecting value from `translationKeyMatcher` matches | no | RegExp, (v: string) => string | RegExp, match value inside rounded brackets
 | localeJsonStringifyIndent  | json indent value for writing json file, either a number of spaces, or a string to indent with. (i.e. `2`, `4`, `\t`) | no | string , number | `2`
+| strictKeyMatching | disable substring `includes` fallback when matching unused keys; keys must match exactly or via template-literal wildcards (e.g. `` fields.steps.${type}.name `` matches a single segment) | no | boolean | false
 
 ## Usage
 

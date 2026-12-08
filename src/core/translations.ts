@@ -15,6 +15,7 @@ import {
 import { resolveFile } from "../helpers/files";
 import { generateTranslationsFlatKeys } from "../helpers/flatKeys";
 import { extractTranslationUsages } from "../helpers/extractKeys";
+import { buildWildcardMatchers } from "../helpers/keyCandidates";
 
 const replaceQuotes = (v: string): string => v.replace(/['"`]/gi, "");
 
@@ -61,6 +62,8 @@ interface unusedOptions {
   customChecker?: CustomChecker;
   excludeTranslationKey?: string | string[];
   translationKeyMatcher?: TranslationKeyMatcher;
+  translationSeparator?: string;
+  strictKeyMatching?: boolean;
 }
 
 export const collectUnusedTranslations = async (
@@ -76,6 +79,8 @@ export const collectUnusedTranslations = async (
     contextSeparator,
     context,
     translationKeyMatcher,
+    translationSeparator = ".",
+    strictKeyMatching = false,
   }: unusedOptions,
 ): Promise<UnusedTranslations> => {
   const translations: UnusedTranslation = [];
@@ -109,10 +114,20 @@ export const collectUnusedTranslations = async (
       if (customChecker) {
         customChecker(matchKeysSet, translationsKeys);
       } else {
-        const matchKeysSetArrStr = [...matchKeysSet].toString();
+        const wildcardMatchers = buildWildcardMatchers(
+          matchKeysSet,
+          translationSeparator,
+        );
+        const matchKeysSetArrStr = strictKeyMatching
+          ? ""
+          : [...matchKeysSet].toString();
 
         [...translationsKeys].forEach((key) => {
-          if (matchKeysSet.has(key) || matchKeysSetArrStr.includes(key)) {
+          if (
+            matchKeysSet.has(key) ||
+            (!strictKeyMatching && matchKeysSetArrStr.includes(key)) ||
+            wildcardMatchers.some((matcher) => matcher.test(key))
+          ) {
             translationsKeys.splice(translationsKeys.indexOf(key), 1);
           }
         });
