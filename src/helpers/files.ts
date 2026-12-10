@@ -75,10 +75,67 @@ interface options {
   fileNameResolver?: ModuleNameResolver;
 }
 
+const toPosixPath = (p: string): string => p.replace(/\\/g, "/");
+
+const normalizeIgnorePath = (p: string): string =>
+  toPosixPath(p)
+    .replace(/^\.\//, "")
+    .replace(/\/+$/, "");
+
+const isPathIgnored = (
+  nextPath: string,
+  fullBasePath: string,
+  ignorePaths: string[],
+): boolean => {
+  const pathFromBasePath = toPosixPath(path.relative(fullBasePath, nextPath));
+  const pathFromCwd = toPosixPath(path.relative(process.cwd(), nextPath));
+  const normalizedNextPath = toPosixPath(nextPath);
+
+  return ignorePaths.some((rawIgnorePath) => {
+    const ignorePath = normalizeIgnorePath(rawIgnorePath);
+    if (!ignorePath) {
+      return false;
+    }
+
+    if (path.isAbsolute(rawIgnorePath)) {
+      return (
+        normalizedNextPath === ignorePath ||
+        normalizedNextPath.startsWith(`${ignorePath}/`)
+      );
+    }
+
+    return (
+      pathFromBasePath === ignorePath ||
+      pathFromBasePath.startsWith(`${ignorePath}/`) ||
+      pathFromCwd === ignorePath ||
+      pathFromCwd.startsWith(`${ignorePath}/`)
+    );
+  });
+};
+
 export const generateFilesPaths = async (
-  srcPath: string,
-  { basePath, ignorePaths, srcExtensions, fileNameResolver }: options,
+  srcPath: string | string[],
+  { basePath, ignorePaths, srcExtensions, fileNameResolver }: options = {},
 ): Promise<string[]> => {
+  if (Array.isArray(srcPath)) {
+    const nested = await Promise.all(
+      srcPath.map((root) =>
+        generateFilesPaths(root, {
+          basePath: basePath ?? root,
+          ignorePaths,
+          srcExtensions,
+          fileNameResolver,
+        }),
+      ),
+    );
+    return [...new Set(nested.flat())];
+  }
+
+  const resolvedBasePath =
+    basePath !== undefined
+      ? path.resolve(process.cwd(), basePath)
+      : path.resolve(srcPath);
+
   // Dirent: https://nodejs.org/api/fs.html#class-fsdirent
   const entries: Dirent[] = await FsPromises.readdir(srcPath, {
     withFileTypes: true,
@@ -87,23 +144,13 @@ export const generateFilesPaths = async (
     const nextPath: string = path.resolve(srcPath, dirent.name);
     const acc = await accPromise;
 
-    if (ignorePaths) {
-      const fullBasePath = path.resolve(`${process.cwd()}/${basePath}`);
-      const pathFromBasePath = `${path.relative(fullBasePath, nextPath)}${
-        dirent.isDirectory() ? "/" : ""
-      }`;
-      if (
-        ignorePaths.some((ignorePath) =>
-          pathFromBasePath.startsWith(`${ignorePath}/`),
-        )
-      ) {
-        return acc;
-      }
+    if (ignorePaths && isPathIgnored(nextPath, resolvedBasePath, ignorePaths)) {
+      return acc;
     }
 
     if (dirent.isDirectory()) {
       const generatedNextPath = await generateFilesPaths(nextPath, {
-        basePath,
+        basePath: basePath ?? srcPath,
         ignorePaths,
         srcExtensions,
         fileNameResolver,
@@ -141,4 +188,14 @@ export const generateFilesPaths = async (
   }, Promise.resolve([]));
 
   return files;
+};
+
+export const resolveSrcFilesPaths = async (
+  srcPath: string | string[] = "",
+  opts: Omit<options, "basePath"> = {},
+): Promise<string[]> => {
+  const roots = (Array.isArray(srcPath) ? srcPath : [srcPath]).map((root) =>
+    path.resolve(process.cwd(), root),
+  );
+  return generateFilesPaths(roots, opts);
 };
